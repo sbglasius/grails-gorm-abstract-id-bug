@@ -1,5 +1,7 @@
 ## Issue description
 
+This branch covers Grails 7.0.x which shows the same behaviour as Grails 6.2.3.
+
 ## What is expected to happen
 
 When using a common abstract base class for both entities and command objects (injecting `Validateable`), the generated
