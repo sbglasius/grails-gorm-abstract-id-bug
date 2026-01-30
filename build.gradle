@@ -87,6 +87,13 @@ java {
     sourceCompatibility = JavaVersion.toVersion("11")
 }
 
+tasks.withType(GroovyCompile).configureEach {
+    configure(groovyOptions.forkOptions) {
+        jvmArgs = ['-Xms512m', '-Xmx4g'] //, '-agentlib:jdwp=transport=dt_socket,server=y,suspend=y,address=5005'] 
+    }
+}
+
+
 tasks.withType(Test) {
     useJUnitPlatform()
     systemProperty "geb.env", System.getProperty('geb.env')

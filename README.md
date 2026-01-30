@@ -1,23 +1,72 @@
-## Grails 6.2.3 Documentation
+## Issue description
 
-- [User Guide](https://docs.grails.org/6.2.3/guide/index.html)
-- [API Reference](https://docs.grails.org/6.2.3/api/index.html)
-- [Grails Guides](https://guides.grails.org/index.html)
----
+## What is expected to happen
 
-## Feature asset-pipeline-grails documentation
+When using a common abstract base class for both entities and command objects (injecting `Validateable`), the generated
+GORM code (`id` and `version`) are injected into the domain class.
 
-- [Grails Asset Pipeline Core documentation](https://www.asset-pipeline.com/manual/)
+## What happens
 
-## Feature scaffolding documentation
+When using a common abstract base class for both entities and command objects (injecting `Validateable`), the generated GORM code (`id` and `version`) are injected into the base class, and not into the entity object as expected.
 
-- [Grails Scaffolding Plugin documentation](https://grails.github.io/scaffolding/latest/groovydoc/)
+This results in a validation error on the command object on the fields `id` and `version`, even though they should not be part of the command object.
 
-- [https://grails-fields-plugin.github.io/grails-fields/latest/guide/index.html](https://grails-fields-plugin.github.io/grails-fields/latest/guide/index.html)
+Example: 
 
-## Feature geb documentation
+Base class:
+```groovy
+abstract class BaseFoo  {
+    String foo
+}
+```
 
-- [Grails Geb Functional Testing for Grails documentation](https://github.com/grails3-plugins/geb#readme)
+Domain class:
+```groovy
+class Foo extends BaseFoo {
+    
+    static constraints = {
+        foo nullable: false
+    }
+}
+```
 
-- [https://www.gebish.org/manual/current/](https://www.gebish.org/manual/current/)
+Command class:
+Domain class:
+
+```groovy
+class FooCommand extends BaseFoo implements Validateable {
+    
+    static constraints = {
+        foo nullable: false
+    }
+}
+```
+
+The decompiled `BaseFoo.class` contains `id` and `version` fields.
+
+```java   
+public abstract class BaseFoo implements GroovyObject {
+    private String foo;
+    Long id;
+    Long version;
+    
+    // Getters and setters are generated into the base class as well.
+}
+```
+
+## Steps to reproduce
+
+`./gradlew clean test`
+
+Should fail in `BaseFooSpec` with the errors object with the fields `id` and `version` errors set.
+
+## Where it happens
+
+Debugging the compile shows that `org.grails.compiler.gorm.GormEntityTransformation.injectIdProperty` finds the base class, in this case the `FooBase` class. It should stop at the class before the abstract class (in this case `Foo`), this would add the `id` and `version` fields to the `Foo` class, instead of the abstract base class.
+
+## Impacted Grails versions
+
+This is the test for Grails 6.2.3 (Gorm 8.1.2)
+
+Branch '7.0.x' will be created for Grails 7.0.x.
 
